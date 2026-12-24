@@ -1,0 +1,28 @@
+name: Check container starter
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt httpx==0.28.1
+      - run: python -m unittest discover -s tests -v
+      - name: Validate Compose and exercise outage recovery
+        run: |
+          bash scripts/setup.sh
+          docker compose config -q
+          DEMO_PORT=18080 bash scripts/outage-demo.sh
